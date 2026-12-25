@@ -1,0 +1,38 @@
+# Vorlage: NICHT blind über vorhandene Nginx-Dateien kopieren.
+# limit_req_zone gehört in den http-Kontext (sites-enabled liegt üblicherweise dort).
+limit_req_zone $binary_remote_addr zone=stwsim_api:10m rate=5r/s;
+
+server {
+    listen 443 ssl;
+    server_name stellwerk.example.org;
+    # Erst DNS und ein gültiges Zertifikat für diesen Namen einrichten.
+    ssl_certificate /etc/letsencrypt/live/stellwerk.example.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/stellwerk.example.org/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_tokens off;
+    client_max_body_size 16m;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+    # API protokolliert nur geprüfte Account-ID, Ressourcentyp und Ergebnis.
+    access_log off;
+
+    # Weboberfläche und /v1/ laufen unter derselben Adresse. Die API liefert
+    # nur freigegebene Webdateien aus. Kein root auf /opt/stwsim setzen.
+    location / {
+        limit_req zone=stwsim_api burst=20 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8766;
+        proxy_http_version 1.1;
+        # Große Infrastruktur-Uploads direkt an die begrenzte API weiterreichen.
+        proxy_request_buffering off;
+        # Katalogantworten benötigen keine temporären Proxy-Dateien.
+        proxy_max_temp_file_size 0;
+        proxy_set_header Host $host;
+        proxy_set_header Authorization $http_authorization;
+        proxy_set_header X-Forwarded-For "";
+        proxy_set_header X-Forwarded-Proto "";
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 60s;
+        proxy_send_timeout 30s;
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "route": {
+    "sight_seconds": 12,
+    "approach_distance_m": 0,
+    "headway_seconds": 0
+  },
+  "new_block": {
+    "travel_seconds": 210,
+    "random_enabled": false,
+    "random_min_seconds": 0,
+    "random_max_seconds": 120
+  }
+}

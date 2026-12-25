@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STWSim · Serververwaltung</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script defer src="/admin.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="logo" viewBox="0 0 32 32"><path d="M6 27 12 5M26 27 20 5M11 9H21M9 16H23M7 23H25" stroke-width="2.8"/></symbol>
+    <symbol id="iServer" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h1m-1 10h1"/></symbol>
+    <symbol id="train" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="16" rx="4"/><path d="M5 10h14m-7 0V3m-4 11h1m6 0h1M5 22l4-4m6 0 4 4M7 20h10"/></symbol>
+    <symbol id="warning" viewBox="0 0 24 24"><path d="M3 20h18L12 3 2 20ZM12 10v4m0 3v.1"/></symbol>
+    <symbol id="lines" viewBox="0 0 24 24"><path d="M8 5h13M8 12h13M8 19h13M3 5h.1M3 12h.1M3 19h.1"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l4-9 4 18 3-9h4"/></symbol>
+    <symbol id="time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="theme" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="15" cy="8" r="5"/><path d="M11 12 3 20m1-1 3 3m0-6 2 2"/></symbol>
+    <symbol id="enter" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  </svg>
+  <header><div class="wrap top">
+    <div class="brand"><svg><use href="#logo"/></svg>STWSim <span>API-Server</span></div>
+    <div class="actions">
+      <span id="connection" role="status">Verbindung wird geprüft</span>
+      <button id="themeButton" aria-label="Hell- oder Dunkelmodus wechseln" title="Erscheinungsbild wechseln"><svg><use href="#theme"/></svg></button>
+      <button id="logout" hidden>Abmelden</button>
+    </div>
+  </div></header>
+  <main class="wrap">
+    <div id="login">
+      <form class="card" id="auth" autocomplete="off">
+        <div class="sign"><svg><use href="#key"/></svg></div>
+        <h1 id="loginHeading">Serververwaltung</h1>
+        <p id="intro">Melde dich mit dem Admin-Token deines API-Servers an.</p>
+        <label id="tokenLabel" for="token">Admin-Token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" maxlength="100" required>
+        <button class="primary" type="submit">Anmelden <svg><use href="#enter"/></svg></button>
+        <p id="error" role="alert" hidden></p>
+      </form>
+    </div>
+    <div id="console" hidden>
+      <nav aria-label="Verwaltung">
+        <a href="#server"><svg><use href="#iServer"/></svg>Übersicht</a>
+        <a href="#trains"><svg><use href="#train"/></svg>Live-Züge</a>
+        <a href="#errors"><svg><use href="#warning"/></svg>Fehler</a>
+        <a href="#logs"><svg><use href="#lines"/></svg>Logs</a>
+        <a href="#installation"><svg><use href="#download"/></svg>Installation</a>
+      </nav>
+      <div class="heading"><h1 id="title"></h1><span id="checked"></span></div>
+      <p role="alert" id="notice" hidden></p>
+      <div id="summary" class="grid" hidden>
+        <article class="card"><h2><svg><use href="#pulse"/></svg>Betriebszustand</h2><strong id="health"></strong><p id="database"></p></article>
+        <article class="card"><h2><svg><use href="#time"/></svg>Laufzeit</h2><strong id="uptime"></strong><p id="started"></p></article>
+        <article class="card"><h2><svg><use href="#iServer"/></svg>Erreichbarkeit</h2><strong id="latency"></strong><p id="target"></p></article>
+      </div>
+      <section id="installation" class="card" hidden>
+        <div class="toolbar"><h2><svg><use href="#download"/></svg>API-Server</h2><span id="installState"></span></div>
+        <progress id="progress" hidden></progress>
+        <ol id="steps"></ol>
+        <p id="installHint"></p>
+        <button id="install" class="primary" hidden>Installation starten</button>
+      </section>
+      <section id="trains" class="card" hidden>
+        <div class="toolbar"><h2><svg><use href="#train"/></svg>Aktive Züge <span id="count"></span></h2></div>
+        <div class="scroll"><table>
+          <thead><tr><th>Zugnummer</th><th>Gattung</th><th>Start</th><th>Ziel</th><th>Standort</th><th>Letzte Betriebsstelle</th><th>Nächste Betriebsstelle</th><th>Verspätung</th><th>Status</th></tr></thead>
+          <tbody id="services"></tbody>
+        </table></div>
+        <p class="empty" id="noTrains" hidden>Keine aktiven Züge mit bestätigter Stationsankunft oder Durchfahrt.</p>
+      </section>
+      <section id="logs" class="card" hidden>
+        <div class="toolbar">
+          <h2><svg><use href="#lines"/></svg><span id="logTitle">Protokoll</span></h2>
+          <div class="filters">
+            <select id="source" aria-label="Quelle"><option value="">Alle Quellen</option><option>Server</option><option>API</option></select>
+            <select id="level" aria-label="Protokollstufe"><option value="">Alle Stufen</option><option>Info</option><option>Warnung</option><option>Fehler</option></select>
+            <input id="query" type="search" aria-label="Beschreibung durchsuchen" placeholder="Logs durchsuchen">
+          </div>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Zeitstempel</th><th>Quelle</th><th>Stufe</th><th>Beschreibung</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table></div>
+        <p class="empty" id="noEvents" hidden></p>
+        <div id="paging" hidden><button id="recent">Neueste</button><button id="older">Ältere Einträge</button></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv*/
+*.sqlite*
+*.db
+*.env
+access*.json
+*.pem
+*.key
+output/
+*.log

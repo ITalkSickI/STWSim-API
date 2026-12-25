@@ -1,0 +1,38 @@
+name: Linux-Installation prüfen
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Python und Weboberfläche prüfen
+        run: |
+          /usr/bin/python3 -m compileall -q tests tools deploy stellsim*.py
+          node --check web/admin.js
+          bash -n deploy/install.sh
+          bash -n deploy/install-api-update.sh
+          bash deploy/install.sh --check
+      - name: Dienst installieren und Weboberfläche prüfen
+        run: |
+          sudo /usr/bin/python3 -I tests/linux_install_check.py
+          sudo systemctl is-active stwsim-api
+          curl -fsS http://127.0.0.1:8766/ | grep -q 'Serververwaltung'
+          sudo systemctl restart stwsim-api
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8766/v1/status | /usr/bin/python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["status"]=="ready" and s["database"]["projects"]["count"]==0'
+          /usr/bin/python3 tools/package_api_update.py --output /tmp/stwsim-update.tar.gz
+          mkdir /tmp/stwsim-update
+          tar -xzf /tmp/stwsim-update.tar.gz -C /tmp/stwsim-update
+          bash /tmp/stwsim-update/install-api-update.sh --check
+          sudo bash /tmp/stwsim-update/install-api-update.sh
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:8766/v1/status | /usr/bin/python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["status"]=="ready" and s["database"]["projects"]["count"]==0'
+          sudo systemctl stop stwsim-api
